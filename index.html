@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Un Mundo Mágico ✨</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --morado-rapunzel: #6a4c93;
+            --rosa-pastel: #ff99c8;
+            --oro: #f9c74f;
+            --celeste: #a0c4ff;
+            --fondo: #fcf6bd;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+            background: var(--fondo);
+            background-image: radial-gradient(circle, #ffffff 20%, transparent 20%), radial-gradient(circle, #ffffff 20%, transparent 20%);
+            background-size: 50px 50px;
+            background-position: 0 0, 25px 25px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            touch-action: manipulation;
+        }
+
+        /* Contenedores de Pantallas */
+        .screen {
+            display: none;
+            width: 90%;
+            max-width: 380px;
+            height: 85vh;
+            background: rgba(255, 255, 255, 0.9);
+            border: 5px solid var(--oro);
+            border-radius: 30px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+            overflow-y: auto;
+            animation: slideUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .active { display: block; }
+
+        @keyframes slideUp { from { transform: translateY(100px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        h2 { color: var(--morado-rapunzel); font-size: 1.2rem; margin-bottom: 15px; }
+
+        /* JUEGO 1: TORRE */
+        .tower-area { display: flex; flex-direction: column-reverse; align-items: center; height: 200px; gap: 5px; }
+        .block { width: 100px; height: 30px; border-radius: 5px; cursor: pointer; color: white; line-height: 30px; font-weight: bold; }
+
+        /* JUEGO 2: ROMPECABEZAS */
+        .puzzle-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; width: 200px; margin: 0 auto; }
+        .puzzle-piece { width: 95px; height: 95px; background: var(--celeste); border: 2px solid white; display: flex; align-items: center; justify-content: center; font-size: 2rem; border-radius: 10px; }
+
+        /* JUEGO 3: COLORES */
+        .dot { width: 40px; height: 40px; border-radius: 50%; margin: 10px auto; border: 3px solid white; }
+
+        /* SOBRES */
+        .envelope-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .envelope { 
+            background: var(--rosa-pastel); height: 60px; border-radius: 10px; 
+            display: flex; align-items: center; justify-content: center; 
+            font-size: 1.5rem; transition: 0.3s; position: relative;
+            box-shadow: 0 4px 0px #e63946;
+        }
+        .envelope.open { background: white; transform: rotateY(180deg); box-shadow: none; border: 1px solid var(--oro); }
+
+        /* LA FLOR FINAL */
+        #flower-stage { height: 100%; position: relative; }
+        .magic-flower {
+            position: absolute; bottom: -100px; left: 50%;
+            transform: translateX(-50%);
+            font-size: 80px; filter: drop-shadow(0 0 15px gold);
+            opacity: 0;
+        }
+
+        .flower-anim { animation: arrowShot 2s cubic-bezier(0.1, 0.7, 1.0, 0.1) forwards; }
+
+        @keyframes arrowShot {
+            0% { bottom: -50px; transform: translateX(-50%) scale(0.5) rotate(0); opacity: 1; }
+            40% { bottom: 60%; transform: translateX(-50%) scale(1.5) rotate(720deg); opacity: 1; }
+            70% { bottom: 50%; transform: translateX(-50%) scale(1.3) rotate(720deg); opacity: 1; }
+            100% { bottom: 50%; transform: translateX(-50%) scale(2) rotate(720deg); opacity: 1; text-shadow: 0 0 30px gold; }
+        }
+
+        .btn-next { 
+            background: var(--morado-rapunzel); color: white; border: none; 
+            padding: 12px 20px; border-radius: 20px; margin-top: 20px;
+            font-weight: bold; width: 100%;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="game1" class="screen active">
+        <h2>🏰 Juego 1: Arma la Torre</h2>
+        <p>Toca los bloques del más grande al más chico</p>
+        <div class="tower-area" id="tower">
+            <div class="block" style="background:#e63946; width:150px" onclick="tapTower(3)">3</div>
+            <div class="block" style="background:#f1faee; width:120px; color:#333" onclick="tapTower(2)">2</div>
+            <div class="block" style="background:#a8dadc; width:90px" onclick="tapTower(1)">1</div>
+        </div>
+        <button id="next1" class="btn-next hidden" onclick="go(2)">¡Siguiente Juego! →</button>
+    </div>
+
+    <div id="game2" class="screen">
+        <h2>🧩 Juego 2: Rompecabezas</h2>
+        <p>Ordena los números (1, 2, 3, 4)</p>
+        <div class="puzzle-grid" id="puzzle">
+            <div class="puzzle-piece" onclick="swap(this)">4</div>
+            <div class="puzzle-piece" onclick="swap(this)">3</div>
+            <div class="puzzle-piece" onclick="swap(this)">2</div>
+            <div class="puzzle-piece" onclick="swap(this)">1</div>
+        </div>
+        <button id="next2" class="btn-next hidden" onclick="go(3)">¡Casi llegas! →</button>
+    </div>
+
+    <div id="game3" class="screen">
+        <h2>🎨 Juego 3: Conecta Colores</h2>
+        <p>Toca el botón cuando el fondo coincida con el círculo</p>
+        <div id="color-target" class="dot" style="background: var(--oro);"></div>
+        <div id="color-box" style="width:100%; height:100px; border-radius:15px; background: red;"></div>
+        <button class="btn-next" onclick="checkColor()">¡Hacer Match!</button>
+    </div>
+
+    <div id="envelopes" class="screen">
+        <h2>💌 15 Razones para Sonreír</h2>
+        <div class="envelope-grid" id="grid"></div>
+        <button id="btn-flower" class="btn-next hidden" onclick="goFlower()">Ver Regalo Final 🌸</button>
+    </div>
+
+    <div id="flower-screen" class="screen">
+        <div id="flower-stage">
+            <h2 id="final-txt">Para la persona más especial...</h2>
+            <div id="flower" class="magic-flower">🌸</div>
+        </div>
+    </div>
+
+    <script>
+        const go = (n) => {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            if(n===2) document.getElementById('game2').classList.add('active');
+            if(n===3) {
+                document.getElementById('game3').classList.add('active');
+                startColorCycle();
+            }
+            if(n==='sobres') loadEnvelopes();
+        };
+
+        // Juego 1
+        let towerStep = 3;
+        function tapTower(n) {
+            if(n === towerStep) {
+                document.querySelector(`.block:nth-child(${n})`).style.border = "4px solid gold";
+                towerStep--;
+                if(towerStep === 0) {
+                    confetti({particleCount: 50, spread: 60});
+                    document.getElementById('next1').classList.remove('hidden');
+                }
+            }
+        }
+
+        // Juego 2
+        function swap(el) {
+            let p = document.getElementById('puzzle');
+            p.appendChild(el); 
+            let order = Array.from(p.children).map(x => x.innerText).join('');
+            if(order === "1234") {
+                confetti({particleCount: 50});
+                document.getElementById('next2').classList.remove('hidden');
+            }
+        }
+
+        // Juego 3
+        let colors = ['#f9c74f', '#6a4c93', '#ff99c8', '#a0c4ff'];
+        let activeC = 0;
+        function startColorCycle() {
+            setInterval(() => {
+                activeC = (activeC + 1) % colors.length;
+                document.getElementById('color-box').style.background = colors[activeC];
+            }, 600);
+        }
+        function checkColor() {
+            if(colors[activeC] === '#f9c74f') {
+                confetti();
+                go('sobres');
+            }
+        }
+
+        // Sobres
+        function loadEnvelopes() {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('envelopes').classList.add('active');
+            const frases = ["Única", "Fuerte", "Mágica", "Valiosa", "Luz", "Paz", "Amor", "Brillante", "Capaz", "Hermosa", "Inteligente", "Especial", "Dulce", "Valiente", "Tú"];
+            const grid = document.getElementById('grid');
+            let count = 0;
+            frases.forEach(f => {
+                let env = document.createElement('div');
+                env.className = 'envelope';
+                env.innerText = '✉️';
+                env.onclick = () => {
+                    if(!env.classList.contains('open')) {
+                        env.classList.add('open');
+                        env.innerText = f;
+                        env.style.fontSize = "12px";
+                        count++;
+                        if(count === 15) document.getElementById('btn-flower').classList.remove('hidden');
+                    }
+                };
+                grid.appendChild(env);
+            });
+        }
+
+        // Flor Final
+        function goFlower() {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('flower-screen').classList.add('active');
+            setTimeout(() => {
+                const f = document.getElementById('flower');
+                f.classList.add('flower-anim');
+                f.innerHTML = "🌸"; // Puedes cambiar por ☀️
+                setTimeout(() => {
+                    confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+                    document.getElementById('final-txt').innerText = "¡Eres Brillo Puro! ✨";
+                }, 1500);
+            }, 500);
+        }
+    </script>
+</body>
+</html>
